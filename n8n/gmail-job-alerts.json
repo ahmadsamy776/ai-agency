@@ -1,0 +1,43 @@
+{
+  "name": "AI Agency - Gmail job alerts to Scout",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": { "item": [ { "mode": "everyX", "value": 5, "unit": "minutes" } ] },
+        "simple": false,
+        "filters": {
+          "q": "from:(upwork.com OR freelancer.com OR mostaql.com OR khamsat.com) newer_than:2d"
+        },
+        "options": {}
+      },
+      "id": "a1c7e2f0-0001-4c1a-9f00-000000000001",
+      "name": "Job alert email",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [ 0, 0 ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:4000/api/intake/email",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [ { "name": "X-Intake-Token", "value": "PASTE_YOUR_INTAKE_WEBHOOK_TOKEN" } ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ subject: $json.subject || '', text: ($json.text || $json.textAsHtml || $json.snippet || '').slice(0, 45000), from: ($json.from && $json.from.text) || '' }) }}",
+        "options": {}
+      },
+      "id": "a1c7e2f0-0002-4c1a-9f00-000000000002",
+      "name": "Send to Scout (Nour)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [ 260, 0 ]
+    }
+  ],
+  "connections": {
+    "Job alert email": { "main": [ [ { "node": "Send to Scout (Nour)", "type": "main", "index": 0 } ] ] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

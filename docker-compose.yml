@@ -1,0 +1,12 @@
+# Optional: MySQL in Docker if you don't want to use a local MySQL install.
+# docker compose up -d   ->  then set DB_USER=root DB_PASSWORD=agency in .env
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: agency
+      MYSQL_DATABASE: ai_agency
+    ports: ["3306:3306"]
+    volumes: [mysql-data:/var/lib/mysql]
+volumes:
+  mysql-data:
