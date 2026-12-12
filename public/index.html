@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Agency · Office</title>
+  <link rel="icon" href="/favicon.svg" />
+  <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo">▣</span> AI AGENCY <small>office</small></div>
+    <div class="top-stats">
+      <span id="mode-badge" class="badge">…</span>
+      <div class="budget" title="AI spend this month">
+        <span id="budget-label">$0 / $50</span>
+        <div class="bar"><div id="budget-fill"></div></div>
+      </div>
+      <span id="clock" class="clock"></span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="office-wrap">
+      <div id="office"></div>
+      <div id="agent-card" class="agent-card hidden"></div>
+      <div class="feed">
+        <div class="feed-title">Live activity</div>
+        <ul id="feed"></ul>
+      </div>
+    </section>
+
+    <aside class="side">
+      <nav class="tabs">
+        <button data-tab="approvals" class="active">Waiting for you <span id="approval-count" class="count">0</span></button>
+        <button data-tab="jobs">Jobs</button>
+        <button data-tab="tasks">Tasks</button>
+        <button data-tab="costs">Costs</button>
+        <button data-tab="profile">Profile</button>
+      </nav>
+      <div id="panel-approvals" class="panel active"></div>
+      <div id="panel-jobs" class="panel"></div>
+      <div id="panel-tasks" class="panel"></div>
+      <div id="panel-costs" class="panel"></div>
+      <div id="panel-profile" class="panel"></div>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/vendor/phaser.min.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
