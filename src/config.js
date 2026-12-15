@@ -51,6 +51,22 @@ export const config = {
   // Shared secret for n8n -> API webhooks (email intake). Empty disables the webhook.
   intakeToken: process.env.INTAKE_WEBHOOK_TOKEN || '',
   dashboardUrl: process.env.DASHBOARD_URL || 'http://localhost:4000',
+  // Job Hunter: Nour checks official read-only job feeds on a schedule.
+  hunter: {
+    enabled: (process.env.HUNTER_ENABLED ?? 'true') === 'true',
+    intervalMin: Math.max(10, num(process.env.HUNTER_INTERVAL_MIN, 30)),
+    // Max jobs handed to the AI per run / per day (free AI tiers have small daily limits).
+    maxPerRun: num(process.env.HUNTER_MAX_PER_RUN, 3),
+    maxPerDay: num(process.env.HUNTER_MAX_PER_DAY, 12),
+    // Skip projects that already have more bids than this.
+    maxBids: num(process.env.HUNTER_MAX_BIDS, 30),
+    minRank: num(process.env.HUNTER_MIN_RANK, 4),
+    languages: (process.env.HUNTER_LANGUAGES ?? 'en,ar').split(',').map((s) => s.trim()).filter(Boolean),
+    // Freelancer.com skill names to watch.
+    freelancerSkills: (process.env.HUNTER_FREELANCER_SKILLS ??
+      'PDF,Word,Microsoft Word,Data Entry,Excel,Powerpoint,Typing,Python,Node.js,n8n,Automation,Zapier,Chatbot,Telegram API,API,Website Design')
+      .split(',').map((s) => s.trim()).filter(Boolean),
+  },
   budget: {
     monthlyUsd: num(process.env.AI_MONTHLY_BUDGET_USD, 50),
     alertPercent: num(process.env.AI_BUDGET_ALERT_PERCENT, 80),
