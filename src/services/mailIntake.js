@@ -8,6 +8,8 @@ import { config } from '../config.js';
 import { query } from '../db/pool.js';
 import { getAgent } from './agents.js';
 import { logActivity } from './activity.js';
+import { getProfile } from './profile.js';
+import { profileKeywords } from './hunter.js';
 
 const SENDERS = { 'upwork.com': 'upwork', 'mostaql.com': 'mostaql', 'khamsat.com': 'khamsat' };
 const LINKS = {
@@ -54,21 +56,66 @@ async function emailJobsToday() {
   return Number(row?.n ?? 0);
 }
 
+const GENERIC_TITLES = /^(عرض|شاهد|تفاصيل|قدم|أضف|view|see|apply|details|bid)\b/i;
+
 /**
- * Turns one parsed alert email into a job. Exported for tests.
- * @param {{messageId:string, from:string, subject:string, text:string}} mail
- * @param {(input:object, source:string)=>Promise<{job:object, duplicate:boolean}>} intake
+ * Every distinct project link in an alert email, with its link text as the title and the text right
+ * after it as a snippet. Digest emails (e.g. Mostaql's "مشاريع برمجة...") list many projects.
+ * Links wrapped in tracking redirects are decoded first.
  */
-export async function handleAlertEmail(mail, intake) {
+export function extractProjects(html, platform) {
+  const out = new Map();
+  // The lookahead reads the text after each link without consuming the links that follow it.
+  const re = /<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>(?=([\s\S]{0,1500}))/gi;
+  for (const m of String(html ?? '').matchAll(re)) {
+    let href = m[1].replace(/&amp;/g, '&');
+    try { href = decodeURIComponent(href); } catch { /* keep as is */ }
+    const url = jobLinkFrom(href, platform);
+    if (!url) continue;
+    const title = htmlToText(m[2]).slice(0, 200);
+    const snippet = htmlToText(m[3].split(/<a\b/i)[0]).slice(0, 600);
+    const prev = out.get(url);
+    if (!prev || (title.length > 8 && !GENERIC_TITLES.test(title) && (!prev.title || GENERIC_TITLES.test(prev.title)))) {
+      out.set(url, { url, title: title.length > 3 && !GENERIC_TITLES.test(title) ? title : prev?.title ?? '', snippet: prev?.snippet || snippet });
+    }
+  }
+  return [...out.values()];
+}
+
+/**
+ * Turns one parsed alert email into job(s). A digest becomes one job per project, best matches first.
+ * Exported for tests.
+ * @param {{messageId:string, from:string, subject:string, text:string, html?:string}} mail
+ * @param {(input:object, source:string)=>Promise<{job:object, duplicate:boolean}>} intake
+ * @param {{limit?:number, keywords?:string[]}} [opts]
+ */
+export async function handleAlertEmail(mail, intake, { limit = 5, keywords = [] } = {}) {
   if (!mail.messageId || await alreadySeen(mail.messageId)) return { skipped: 'seen' };
   const platform = platformFromSender(mail.from);
   if (!platform) { await markSeen(mail.messageId); return { skipped: 'not a job alert' }; }
   const text = `${mail.subject ?? ''}\n\n${mail.text ?? ''}`.trim().slice(0, 50_000);
   if (text.length < 20) { await markSeen(mail.messageId); return { skipped: 'empty' }; }
+
+  const projects = extractProjects(mail.html, platform).filter((p) => p.title);
+  if (projects.length >= 2) {
+    const score = (p) => keywords.filter((k) => `${p.title} ${p.snippet}`.toLowerCase().includes(k)).length;
+    projects.sort((a, b) => score(b) - score(a));
+    const jobIds = [];
+    for (const p of projects) {
+      if (jobIds.length >= limit) break;
+      const body = [p.title, p.snippet, `(${platform} alert: ${mail.subject ?? ''})`].filter(Boolean).join('\n\n');
+      if (body.length < 20) continue;
+      const out = await intake({ text: body, platform, url: p.url }, 'email');
+      if (!out.duplicate) jobIds.push(out.job.id);
+    }
+    await markSeen(mail.messageId, jobIds[0] ?? null);
+    return jobIds.length ? { jobIds, jobId: jobIds[0], platform, digest: projects.length } : { skipped: 'duplicate' };
+  }
+
   const url = jobLinkFrom(`${mail.text ?? ''} ${mail.html ?? ''}`, platform);
   const out = await intake({ text, platform, ...(url ? { url } : {}) }, 'email');
   await markSeen(mail.messageId, out.job?.id ?? null);
-  return out.duplicate ? { skipped: 'duplicate', jobId: out.job.id } : { jobId: out.job.id, platform };
+  return out.duplicate ? { skipped: 'duplicate', jobId: out.job.id } : { jobId: out.job.id, jobIds: [out.job.id], platform };
 }
 
 /** One pass over recent alert emails. */
@@ -81,13 +128,15 @@ export async function runMailIntake({ intake, clientFactory = defaultClient } = 
   const client = clientFactory();
   try {
     const room = config.mail.maxPerDay - (await emailJobsToday());
+    const keywords = profileKeywords(await getProfile().catch(() => null));
     await client.connect();
     const lock = await client.getMailboxLock('INBOX', { readOnly: true });
     try {
       const since = new Date(Date.now() - config.mail.lookbackDays * 86_400_000);
       const uids = await client.search({ since, or: Object.keys(SENDERS).map((d) => ({ from: d })) }, { uid: true }) || [];
       for (const uid of uids.slice(-50).reverse()) {           // newest first
-        if (result.imported >= Math.min(config.mail.maxPerRun, room)) break;
+        const left = Math.min(config.mail.maxPerRun, room) - result.imported;
+        if (left <= 0) break;
         const msg = await client.fetchOne(uid, { source: true }, { uid: true });
         if (!msg?.source) continue;
         const parsed = await simpleParser(msg.source);
@@ -96,8 +145,8 @@ export async function runMailIntake({ intake, clientFactory = defaultClient } = 
           messageId: parsed.messageId ?? `uid:${uid}`, from: parsed.from?.text ?? '',
           subject: parsed.subject ?? '', text: parsed.text || htmlToText(parsed.html),
           html: typeof parsed.html === 'string' ? parsed.html : '',
-        }, intake);
-        if (out.jobId && !out.skipped) result.imported += 1;
+        }, intake, { limit: left, keywords });
+        if (!out.skipped) result.imported += out.jobIds?.length ?? 0;
       }
     } finally {
       lock.release();

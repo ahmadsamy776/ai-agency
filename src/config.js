@@ -79,7 +79,8 @@ export const config = {
     user: process.env.GMAIL_USER || '',
     pass: (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, ''),
     intervalMin: Math.max(5, num(process.env.MAIL_INTERVAL_MIN, 15)),
-    lookbackDays: num(process.env.MAIL_LOOKBACK_DAYS, 2),
+    // Mostaql's project digests come about weekly; already-read mails are remembered, so a week is safe.
+    lookbackDays: num(process.env.MAIL_LOOKBACK_DAYS, 7),
     maxPerRun: num(process.env.MAIL_MAX_PER_RUN, 4),
     maxPerDay: num(process.env.MAIL_MAX_PER_DAY, 10),
   },

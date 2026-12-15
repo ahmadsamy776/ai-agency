@@ -39,6 +39,24 @@ test('turns an alert email into one job and never imports it twice', async () =>
   assert.equal(row.job_id, 101);
 });
 
+test('splits a Mostaql digest into one job per project, best matches first', async () => {
+  const intake = fakeIntake();
+  const html = `<h2>مشاريع برمجة، تطوير المواقع والتطبيقات</h2>
+    <a href="https://mostaql.com/project/111-logo">تصميم شعار لمطعم</a><p>مطلوب شعار بسيط</p>
+    <a href="https://mostaql.com/r?u=https%3A%2F%2Fmostaql.com%2Fproject%2F222-bot%3Futm%3Dmail">برمجة بوت تليجرام لمتجر</a><p>بوت يستقبل الطلبات ويرسلها إلى جوجل شيت</p>
+    <a href="https://mostaql.com/project/222-bot">عرض المشروع</a>
+    <a href="https://mostaql.com/project/333-pdf">تحويل ملفات PDF إلى Word</a><p>30 ملف مع الحفاظ على التنسيق</p>`;
+  const out = await handleAlertEmail({ messageId: '<digest1@mostaql.com>', from: 'مستقل <no-reply@mostaql.com>',
+    subject: 'مشاريع برمجة، تطوير المواقع والتطبيقات', text: 'digest', html }, intake, { limit: 2, keywords: ['بوت', 'pdf', 'word'] });
+  assert.equal(out.digest, 3);
+  assert.equal(out.jobIds.length, 2);
+  const urls = intake.calls.map((c) => c.input.url);
+  assert.deepEqual(urls.sort(), ['https://mostaql.com/project/222-bot', 'https://mostaql.com/project/333-pdf']);
+  const bot = intake.calls.find((c) => c.input.url.endsWith('222-bot'));
+  assert.match(bot.input.text, /برمجة بوت تليجرام لمتجر/);
+  assert.match(bot.input.text, /جوجل شيت/);
+});
+
 test('ignores mail that is not from a job platform', async () => {
   const intake = fakeIntake();
   const out = await handleAlertEmail({ messageId: '<x@gmail.com>', from: 'friend@gmail.com', subject: 'hi', text: 'lunch tomorrow?' }, intake);
