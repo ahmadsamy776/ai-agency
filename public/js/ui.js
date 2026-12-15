@@ -124,10 +124,12 @@ export async function renderJobs() {
   const jobs = await api.get('/jobs');
   state.jobs = jobs;
   const hunter = await api.get('/hunter').catch(() => null);
+  const mail = await api.get('/mail').catch(() => null);
   panel.innerHTML = `
     ${hunter ? `<div class="card"><h4>🔎 Nour is hunting</h4>
       <div class="muted">${hunter.enabled ? `Checks Freelancer.com every ${hunter.intervalMin} min, keeps up to ${hunter.maxPerDay} matching jobs a day and sends them to Karim.` : 'Automatic hunting is off (HUNTER_ENABLED=false).'}
       ${hunter.last ? `<br>Last check: ${new Date(hunter.last.at).toLocaleTimeString()} · ${hunter.last.found} new · ${hunter.last.matched} match · ${hunter.last.queued} sent to Karim${hunter.last.error ? ` · ${esc(hunter.last.error)}` : ''}` : ''}</div>
+      ${mail ? `<div class="muted">📧 Upwork / Mostaql / Khamsat alert emails: ${mail.enabled ? `reading ${esc(mail.account)} every ${mail.intervalMin} min${mail.last ? ` · last: ${mail.last.imported} new${mail.last.error ? ` · ${esc(mail.last.error)}` : ''}` : ''}` : 'off (add GMAIL_USER and GMAIL_APP_PASSWORD to .env)'}</div>` : ''}
       <div class="actions"><button class="btn" id="hunt-now">Look for jobs now</button></div></div>` : ''}
     <div class="card"><h4>📥 New job</h4>
       <div class="muted">Paste the full job post. Nour reads it, Karim scores it and drafts a proposal for you to approve.</div>
@@ -154,9 +156,10 @@ export async function renderJobs() {
   const hunt = $('#hunt-now');
   if (hunt) hunt.onclick = (e) => act(e.target, async () => {
     const out = await api.post('/hunter/run');
+    const m = mail?.enabled ? await api.post('/mail/run').catch(() => null) : null;
     if (out.skipped) toast('Nour is already looking');
     else if (out.error) toast(`Nour: ${out.error}`);
-    else toast(`Nour found ${out.matched} matching job(s), sent ${out.queued} to Karim`);
+    else toast(`Nour found ${out.matched} matching job(s), sent ${out.queued} to Karim${m?.imported ? `, plus ${m.imported} from your email` : ''}`);
     await renderJobs();
   }, 'Done');
   panel.querySelectorAll('[data-job]').forEach((el) => { el.onclick = () => showJob(Number(el.dataset.job)); });

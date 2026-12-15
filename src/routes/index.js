@@ -17,6 +17,7 @@ import { getProfile, updateProfile } from '../services/profile.js';
 import { getProposal, listProposals, updateProposal } from '../services/proposals.js';
 import { listTasks, updateTask, createTask } from '../services/tasks.js';
 import { hunterStatus, runHunt } from '../services/hunter.js';
+import { mailStatus, runMailIntake } from '../services/mailIntake.js';
 
 const r = Router();
 const id = (req) => {
@@ -179,6 +180,8 @@ r.get('/costs/models', ah(async (req, res) => res.json(await costsByModelThisMon
 // ---------- job hunter (automatic discovery) ----------
 r.get('/hunter', ah(async (req, res) => res.json(hunterStatus())));
 r.post('/hunter/run', ah(async (req, res) => res.json(await runHunt())));
+r.get('/mail', ah(async (req, res) => res.json(mailStatus())));
+r.post('/mail/run', ah(async (req, res) => res.json(await runMailIntake({ intake: intakeJob }))));
 
 // ---------- n8n email intake ----------
 r.post('/intake/email', ah(async (req, res) => {

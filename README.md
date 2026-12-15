@@ -52,7 +52,7 @@ The free tier costs $0 (the cost ledger records $0), but it has per-minute and p
 Nour checks **Freelancer.com's public projects API** every 30 minutes (and on "Look for jobs now" in the Jobs tab). She keeps open projects tagged with your skills, skips ones in other languages, ones with too many bids and ones she has already seen, ranks the rest against your profile without any AI call, and hands the best few to Karim. Karim scores them and drafts a proposal for the good ones, which land in "Waiting for you" with an **Open job** link. You bid on freelancer.com yourself.
 
 - Caps (`HUNTER_MAX_PER_RUN`, `HUNTER_MAX_PER_DAY`) keep free AI tiers within their daily limits.
-- **Upwork, Mostaql and Khamsat have no public job feed** (Upwork removed its RSS in 2024; the others offer none), and scraping them breaks their terms. Turn on their email job alerts and use the n8n Gmail intake below; those jobs flow through the same pipeline.
+- **Upwork, Mostaql and Khamsat have no public job feed** (Upwork removed its RSS in 2024; the others offer none), and scraping them breaks their terms. Turn on their email job alerts instead, and set `GMAIL_USER` + `GMAIL_APP_PASSWORD` (a Gmail App Password, which needs 2-Step Verification). Every 15 minutes Nour reads new alert emails from those senders over IMAP, read-only, and each one becomes a job in the same pipeline. One email becomes one job, so digest emails that list several jobs only bring in the first link. (The n8n webhook below still works if you prefer it.)
 
 ## How a job flows
 

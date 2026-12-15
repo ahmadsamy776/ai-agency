@@ -67,6 +67,18 @@ export const config = {
       'PDF,Word,Microsoft Word,Data Entry,Excel,Powerpoint,Typing,Python,Node.js,n8n,Automation,Zapier,Chatbot,Telegram API,API,Website Design')
       .split(',').map((s) => s.trim()).filter(Boolean),
   },
+  // Mail intake: reads Upwork/Mostaql/Khamsat job-alert emails from Gmail over IMAP (read-only).
+  mail: {
+    enabled: !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD),
+    host: process.env.IMAP_HOST || 'imap.gmail.com',
+    port: num(process.env.IMAP_PORT, 993),
+    user: process.env.GMAIL_USER || '',
+    pass: (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, ''),
+    intervalMin: Math.max(5, num(process.env.MAIL_INTERVAL_MIN, 15)),
+    lookbackDays: num(process.env.MAIL_LOOKBACK_DAYS, 2),
+    maxPerRun: num(process.env.MAIL_MAX_PER_RUN, 4),
+    maxPerDay: num(process.env.MAIL_MAX_PER_DAY, 10),
+  },
   budget: {
     monthlyUsd: num(process.env.AI_MONTHLY_BUDGET_USD, 50),
     alertPercent: num(process.env.AI_BUDGET_ALERT_PERCENT, 80),
