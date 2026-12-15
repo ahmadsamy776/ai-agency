@@ -39,7 +39,8 @@ export function rankProject(p, keywords) {
   const skillHits = p.skills.filter((s) => keywords.some((k) => s.toLowerCase().includes(k))).length;
   const textHits = keywords.filter((k) => hay.includes(k)).length;
   const fewBids = p.bidCount <= 5 ? 3 : p.bidCount <= 15 ? 1 : 0;
-  return skillHits * 3 + Math.min(textHits, 6) + fewBids;
+  const freeOpen = p.freeBidsUntil && p.freeBidsUntil.getTime() > Date.now() ? 2 : 0;
+  return skillHits * 3 + Math.min(textHits, 6) + fewBids + freeOpen;
 }
 
 /** One hunting pass. Safe to call by hand (POST /api/hunter/run) or from the timer. */
@@ -60,9 +61,12 @@ export async function runHunt({ fetchProjects = fetchFreelancerProjects } = {}) 
     result.found = projects.length;
 
     const fresh = [];
+    const minFreeWindow = Date.now() + h.minFreeBidMinutes * 60_000;
     for (const p of projects) {
       if (h.languages.length && p.language && !h.languages.includes(p.language)) continue;
       if (p.bidCount > h.maxBids) continue;
+      // Free members cannot bid once the free-bid window closes, so don't spend AI or the owner's time on it.
+      if (h.freeBidsOnly && p.freeBidsUntil && p.freeBidsUntil.getTime() < minFreeWindow) { result.closed = (result.closed ?? 0) + 1; continue; }
       if (await findDuplicate({ externalUrl: p.url })) continue;
       const rank = rankProject(p, keywords);
       if (rank >= h.minRank) fresh.push({ p, rank });
@@ -80,7 +84,7 @@ export async function runHunt({ fetchProjects = fetchFreelancerProjects } = {}) 
         language: p.language, skills: p.skills.slice(0, 30), status: 'parsed',
       });
       await logActivity({ agentId: agent?.id, jobId: job.id, type: 'job_received',
-        message: `Nour found "${p.title}" on Freelancer (${p.bidCount} bids so far)` });
+        message: `Nour found "${p.title}" on Freelancer (${p.bidCount} bids so far${p.freeBidsUntil ? `, free bidding closes ${p.freeBidsUntil.toLocaleTimeString()}` : ''})` });
       enqueue('sales', 'score', { jobId: job.id, activity: `Scoring "${p.title}"` }).catch(() => {});
       result.queued += 1;
     }
@@ -102,7 +106,9 @@ export async function runHunt({ fetchProjects = fetchFreelancerProjects } = {}) 
 function projectText(p) {
   const budget = p.budgetMin || p.budgetMax ? `${p.budgetType} ${p.budgetMin ?? '?'}-${p.budgetMax ?? '?'} ${p.currency}` : 'not stated';
   return [`${p.title}`, `Platform: Freelancer.com`, `Budget: ${budget}`, `Skills: ${p.skills.join(', ')}`,
-    `Bids so far: ${p.bidCount}`, `Link: ${p.url}`, '', p.description].join('\n');
+    `Bids so far: ${p.bidCount}`,
+    ...(p.freeBidsUntil ? [`Free members can bid until: ${p.freeBidsUntil.toISOString()} (bid before then)`] : []),
+    `Link: ${p.url}`, '', p.description].join('\n');
 }
 
 function safeJson(s) { try { return JSON.parse(s); } catch { return []; } }

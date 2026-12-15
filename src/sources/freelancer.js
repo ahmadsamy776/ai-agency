@@ -49,6 +49,9 @@ export async function fetchFreelancerProjects({ skillNames, limit = 30, fetchImp
     currency: p.currency?.code ?? 'USD',
     language: p.language ?? null,
     bidCount: p.bid_stats?.bid_count ?? 0,
+    // After this time, members with no account balance can no longer bid ("open to select freelancers
+    // only... maintain a minimum balance"). null = no limit reported.
+    freeBidsUntil: p.time_free_bids_expire ? new Date(p.time_free_bids_expire * 1000) : null,
     postedAt: new Date((p.time_submitted ?? 0) * 1000),
   }));
 }

@@ -54,6 +54,18 @@ test('queues matching projects for Karim, skips unrelated, crowded and already-s
   assert.equal(again.queued, 0, 'same URL is never imported twice');
 });
 
+test('skips projects whose free-bid window has closed (free members cannot bid)', async () => {
+  const closed = project({ url: 'https://www.freelancer.com/projects/pdf/Closed', freeBidsUntil: new Date(Date.now() - 60_000) });
+  const open = project({ url: 'https://www.freelancer.com/projects/pdf/Open', freeBidsUntil: new Date(Date.now() + 3 * 3_600_000) });
+  const out = await runHunt({ fetchProjects: async () => [closed, open] });
+  assert.equal(out.closed, 1);
+  assert.equal(out.queued, 1);
+  await idle(); await idle();
+  const urls = (await query("SELECT external_url FROM jobs WHERE source = 'api'")).map((r) => r.external_url);
+  assert.ok(urls.includes('https://www.freelancer.com/projects/pdf/Open'));
+  assert.ok(!urls.includes('https://www.freelancer.com/projects/pdf/Closed'));
+});
+
 test('reports a feed failure instead of throwing', async () => {
   const out = await runHunt({ fetchProjects: async () => { throw new Error('HTTP 503'); } });
   assert.match(out.error, /503/);

@@ -54,13 +54,17 @@ export const config = {
   // Job Hunter: Nour checks official read-only job feeds on a schedule.
   hunter: {
     enabled: (process.env.HUNTER_ENABLED ?? 'true') === 'true',
-    intervalMin: Math.max(10, num(process.env.HUNTER_INTERVAL_MIN, 30)),
+    intervalMin: Math.max(10, num(process.env.HUNTER_INTERVAL_MIN, 15)),
     // Max jobs handed to the AI per run / per day (free AI tiers have small daily limits).
     maxPerRun: num(process.env.HUNTER_MAX_PER_RUN, 3),
     maxPerDay: num(process.env.HUNTER_MAX_PER_DAY, 12),
     // Skip projects that already have more bids than this.
     maxBids: num(process.env.HUNTER_MAX_BIDS, 30),
     minRank: num(process.env.HUNTER_MIN_RANK, 4),
+    // Free Freelancer members can only bid while a project's free-bid window is open.
+    // true = skip projects whose window closes within HUNTER_MIN_FREE_BID_MINUTES.
+    freeBidsOnly: (process.env.HUNTER_FREE_BIDS_ONLY ?? 'true') === 'true',
+    minFreeBidMinutes: num(process.env.HUNTER_MIN_FREE_BID_MINUTES, 20),
     languages: (process.env.HUNTER_LANGUAGES ?? 'en,ar').split(',').map((s) => s.trim()).filter(Boolean),
     // Freelancer.com skill names to watch.
     freelancerSkills: (process.env.HUNTER_FREELANCER_SKILLS ??
