@@ -15,6 +15,7 @@ const ANTHROPIC = {
 export function priceFor(provider, model) {
   if (provider === 'anthropic') return ANTHROPIC[model] ?? null;
   if (provider === 'openai') return { input: config.ai.openaiPrice.input, output: config.ai.openaiPrice.output };
+  if (provider === 'gemini') return { input: config.ai.geminiPrice.input, output: config.ai.geminiPrice.output };
   if (provider === 'mock') return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
   if (provider === 'fake') return { input: 1, output: 2 };
   return null;

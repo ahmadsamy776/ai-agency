@@ -5,7 +5,7 @@ import { closePool } from '../src/db/pool.js';
 
 const mode = resolveProviderMode();
 if (mode === 'mock') {
-  console.log('AI_PROVIDER resolves to "mock" (no key set). Add ANTHROPIC_API_KEY to .env first.');
+  console.log('AI_PROVIDER resolves to "mock" (no key set). Add ANTHROPIC_API_KEY or GEMINI_API_KEY to .env first.');
   process.exit(1);
 }
 try {

@@ -11,15 +11,28 @@ export const config = {
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD || '',
     database: process.env.DB_NAME || 'ai_agency',
+    // MySQL 8 caching_sha2_password needs the server's RSA key on non-TLS connections.
+    // Fetching it is only safe when there is no network path, so allow it for loopback hosts only.
+    allowPublicKeyRetrieval: ['127.0.0.1', 'localhost', '::1'].includes(process.env.DB_HOST || '127.0.0.1'),
   },
   ai: {
-    // auto = Anthropic if its key is set, else OpenAI, else offline mock ($0).
+    // auto = Anthropic if its key is set, else Gemini, else OpenAI, else offline mock ($0).
     provider: process.env.AI_PROVIDER || 'auto',
     anthropicKey: process.env.ANTHROPIC_API_KEY || '',
     openaiKey: process.env.OPENAI_API_KEY || '',
+    geminiKey: process.env.GEMINI_API_KEY || '',
     models: {
       light: process.env.AI_MODEL_LIGHT || 'claude-haiku-5-5',
       smart: process.env.AI_MODEL_SMART || 'claude-sonnet-5-5',
+    },
+    geminiModels: {
+      light: process.env.GEMINI_MODEL_LIGHT || 'gemini-3.5-flash-lite',
+      smart: process.env.GEMINI_MODEL_SMART || 'gemini-3.8-flash',
+    },
+    // USD per 1M tokens. 0 on the free tier; set these if you turn on Gemini billing.
+    geminiPrice: {
+      input: num(process.env.GEMINI_INPUT_USD_PER_MTOK, 0),
+      output: num(process.env.GEMINI_OUTPUT_USD_PER_MTOK, 0),
     },
     openaiFallbackModel: process.env.OPENAI_FALLBACK_MODEL || 'gpt-5-mini',
     openaiPrice: {
