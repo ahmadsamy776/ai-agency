@@ -51,6 +51,39 @@ export const config = {
   // Shared secret for n8n -> API webhooks (email intake). Empty disables the webhook.
   intakeToken: process.env.INTAKE_WEBHOOK_TOKEN || '',
   dashboardUrl: process.env.DASHBOARD_URL || 'http://localhost:4000',
+  // Job Hunter: Nour checks official read-only job feeds on a schedule.
+  hunter: {
+    enabled: (process.env.HUNTER_ENABLED ?? 'true') === 'true',
+    intervalMin: Math.max(10, num(process.env.HUNTER_INTERVAL_MIN, 15)),
+    // Max jobs handed to the AI per run / per day (free AI tiers have small daily limits).
+    maxPerRun: num(process.env.HUNTER_MAX_PER_RUN, 3),
+    maxPerDay: num(process.env.HUNTER_MAX_PER_DAY, 12),
+    // Skip projects that already have more bids than this.
+    maxBids: num(process.env.HUNTER_MAX_BIDS, 30),
+    minRank: num(process.env.HUNTER_MIN_RANK, 4),
+    // Free Freelancer members can only bid while a project's free-bid window is open.
+    // true = skip projects whose window closes within HUNTER_MIN_FREE_BID_MINUTES.
+    freeBidsOnly: (process.env.HUNTER_FREE_BIDS_ONLY ?? 'true') === 'true',
+    minFreeBidMinutes: num(process.env.HUNTER_MIN_FREE_BID_MINUTES, 20),
+    languages: (process.env.HUNTER_LANGUAGES ?? 'en,ar').split(',').map((s) => s.trim()).filter(Boolean),
+    // Freelancer.com skill names to watch.
+    freelancerSkills: (process.env.HUNTER_FREELANCER_SKILLS ??
+      'PDF,Word,Microsoft Word,Data Entry,Excel,Powerpoint,Typing,Python,Node.js,n8n,Automation,Zapier,Chatbot,Telegram API,API,Website Design')
+      .split(',').map((s) => s.trim()).filter(Boolean),
+  },
+  // Mail intake: reads Upwork/Mostaql/Khamsat job-alert emails from Gmail over IMAP (read-only).
+  mail: {
+    enabled: !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD),
+    host: process.env.IMAP_HOST || 'imap.gmail.com',
+    port: num(process.env.IMAP_PORT, 993),
+    user: process.env.GMAIL_USER || '',
+    pass: (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, ''),
+    intervalMin: Math.max(5, num(process.env.MAIL_INTERVAL_MIN, 15)),
+    // Mostaql's project digests come about weekly; already-read mails are remembered, so a week is safe.
+    lookbackDays: num(process.env.MAIL_LOOKBACK_DAYS, 7),
+    maxPerRun: num(process.env.MAIL_MAX_PER_RUN, 4),
+    maxPerDay: num(process.env.MAIL_MAX_PER_DAY, 10),
+  },
   budget: {
     monthlyUsd: num(process.env.AI_MONTHLY_BUDGET_USD, 50),
     alertPercent: num(process.env.AI_BUDGET_ALERT_PERCENT, 80),

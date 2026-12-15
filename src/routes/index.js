@@ -16,6 +16,8 @@ import { listPlatforms, updatePlatform } from '../services/platforms.js';
 import { getProfile, updateProfile } from '../services/profile.js';
 import { getProposal, listProposals, updateProposal } from '../services/proposals.js';
 import { listTasks, updateTask, createTask } from '../services/tasks.js';
+import { hunterStatus, runHunt } from '../services/hunter.js';
+import { mailStatus, runMailIntake } from '../services/mailIntake.js';
 
 const r = Router();
 const id = (req) => {
@@ -174,6 +176,12 @@ r.get('/costs/budget', ah(async (req, res) => res.json(await budgetStatus())));
 r.get('/costs/jobs', ah(async (req, res) => res.json(await costsByJob({ limit: req.query.limit }))));
 r.get('/costs/jobs/:id', ah(async (req, res) => res.json(must(await jobCostSummary(id(req)), 'Job'))));
 r.get('/costs/models', ah(async (req, res) => res.json(await costsByModelThisMonth())));
+
+// ---------- job hunter (automatic discovery) ----------
+r.get('/hunter', ah(async (req, res) => res.json(hunterStatus())));
+r.post('/hunter/run', ah(async (req, res) => res.json(await runHunt())));
+r.get('/mail', ah(async (req, res) => res.json(mailStatus())));
+r.post('/mail/run', ah(async (req, res) => res.json(await runMailIntake({ intake: intakeJob }))));
 
 // ---------- n8n email intake ----------
 r.post('/intake/email', ah(async (req, res) => {
