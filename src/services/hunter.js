@@ -57,7 +57,7 @@ export async function runHunt({ fetchProjects = fetchFreelancerProjects } = {}) 
       return result;
     }
     const keywords = profileKeywords(await getProfile());
-    const projects = await fetchProjects({ skillNames: h.freelancerSkills, limit: 40 });
+    const projects = await fetchProjects({ skillNames: h.freelancerSkills, limit: 100 }); // few keep a free-bid window, so look wide
     result.found = projects.length;
 
     const fresh = [];
