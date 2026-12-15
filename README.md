@@ -37,6 +37,16 @@ With no API key the app runs in **demo mode** (`AI_PROVIDER=mock`): the whole of
 4. Fill your **Profile** tab (or paste your CV and press "Suggest profile"). Karim only uses facts from your profile.
 5. Check each platform's current Terms on AI-assisted work. Disclosure is **ON by default** for every platform; turn it off per platform with `PATCH /api/platforms/:code` once you've confirmed it isn't required.
 
+### Free option: Google Gemini
+
+1. Get a free key at https://aistudio.google.com/apikey (Google account, no card).
+2. In `.env`: `AI_PROVIDER=gemini` and `GEMINI_API_KEY=...`. Models default to `gemini-3.5-flash-lite` (light) and `gemini-3.8-flash` (smart); change them with `GEMINI_MODEL_LIGHT` / `GEMINI_MODEL_SMART`.
+3. `npm run ai:smoke`, then restart `npm start`.
+
+If a model times out on your key (on 2026-12-15 the larger Flash models hung on a fresh free-tier key while `gemini-3.5-flash-lite` answered in under a second), set both tiers to `gemini-3.5-flash-lite`. Calls time out after 2 minutes.
+
+The free tier costs $0 (the cost ledger records $0), but it has per-minute and per-day request limits. Per-minute limits are retried automatically; when the daily limit is used up, calls fail until midnight Pacific time. Google may use free-tier prompts to improve its products, so keep client secrets out of pasted jobs.
+
 ## How a job flows
 
 ```

@@ -7,6 +7,7 @@ import { budgetStatus, maybeAlert } from '../services/budget.js';
 import { createAnthropicProvider } from './providers/anthropic.js';
 import { createOpenAIProvider } from './providers/openai.js';
 import { createMockProvider } from './providers/mock.js';
+import { createGeminiProvider } from './providers/gemini.js';
 
 export function createGateway({
   primary,
@@ -101,11 +102,12 @@ export function parseJsonLoose(text) {
 
 let defaultGateway;
 
-/** Which provider runs: AI_PROVIDER=auto (default) | anthropic | openai | mock. */
+/** Which provider runs: AI_PROVIDER=auto (default) | anthropic | gemini | openai | mock. */
 export function resolveProviderMode({ mode = config.ai.provider, anthropicKey = config.ai.anthropicKey,
-  openaiKey = config.ai.openaiKey } = {}) {
+  geminiKey = config.ai.geminiKey, openaiKey = config.ai.openaiKey } = {}) {
   if (mode && mode !== 'auto') return mode;
   if (anthropicKey) return 'anthropic';
+  if (geminiKey) return 'gemini';
   if (openaiKey) return 'openai';
   return 'mock';
 }
@@ -113,7 +115,7 @@ export function resolveProviderMode({ mode = config.ai.provider, anthropicKey = 
 /** Built lazily from .env. */
 export function getGateway() {
   if (defaultGateway) return defaultGateway;
-  const { anthropicKey, openaiKey } = config.ai;
+  const { anthropicKey, openaiKey, geminiKey } = config.ai;
   const mode = resolveProviderMode();
   if (mode === 'mock') {
     defaultGateway = createGateway({ primary: createMockProvider() });
@@ -122,6 +124,12 @@ export function getGateway() {
     defaultGateway = createGateway({
       primary: createAnthropicProvider({ apiKey: anthropicKey }),
       fallback: openaiKey ? createOpenAIProvider({ apiKey: openaiKey }) : null,
+    });
+  } else if (mode === 'gemini') {
+    if (!geminiKey) throw new AIUnavailableError('AI_PROVIDER=gemini but GEMINI_API_KEY is empty');
+    defaultGateway = createGateway({
+      primary: createGeminiProvider({ apiKey: geminiKey }),
+      models: config.ai.geminiModels,
     });
   } else if (mode === 'openai') {
     if (!openaiKey) throw new AIUnavailableError('AI_PROVIDER=openai but OPENAI_API_KEY is empty');
