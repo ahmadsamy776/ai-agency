@@ -18,8 +18,8 @@ An AI-agent-powered freelance agency that runs on your PC. A small team of AI "e
 Needs **Node.js 20+** and **MySQL 8** (local install, XAMPP/WAMP, or `docker compose up -d`).
 
 ```bash
-git clone https://github.com/ahmadsamy776/ai-freelance-agency.git
-cd ai-freelance-agency
+git clone https://github.com/ahmadsamy776/ai-agency.git
+cd ai-agency
 npm install
 cp .env.example .env          # Windows: copy .env.example .env
 # edit .env: DB_USER / DB_PASSWORD for your MySQL
